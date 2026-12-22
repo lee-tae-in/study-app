@@ -3,237 +3,196 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>공부 노트 퀴즈</title>
-  <meta name="description" content="공부 노트를 4지선다 퀴즈로 바꿔 복습해요.">
+  <title>공부 노트 퀴즈 — 노트를 붙여 넣으면 4지선다 퀴즈로</title>
+  <meta name="description" content="공부 노트를 붙여 넣으면 AI가 4지선다 퀴즈로 바꿔 줘요. 로그인 없이 무료로 바로 시작하세요.">
   <!--
-    GitHub Pages용 소개 페이지(정적 껍데기)입니다.
-    실제 앱은 서버(AI 호출·DB 저장)가 필요해서 Vercel에서 돌아갑니다.
-    Vercel에 배포한 뒤 아래 <body data-app-url="">에 앱 주소를 넣으면 "앱 열기" 버튼이 켜집니다.
+    GitHub Pages용 소개 페이지(정적)입니다. 실제 앱은 Vercel에서 돌아갑니다.
+    앱 주소가 바뀌면 아래 링크의 https://study-app-ten-eta.vercel.app 부분만 바꾸면 됩니다.
   -->
   <style>
     :root {
       --slate-50: #f8fafc; --slate-100: #f1f5f9; --slate-200: #e2e8f0; --slate-300: #cbd5e1;
-      --slate-500: #64748b; --slate-600: #475569; --slate-700: #334155; --slate-900: #0f172a;
-      --indigo-50: #eef2ff; --indigo-200: #c7d2fe; --indigo-600: #4f46e5; --indigo-700: #4338ca;
+      --slate-400: #94a3b8; --slate-500: #64748b; --slate-600: #475569; --slate-700: #334155; --slate-900: #0f172a;
+      --indigo-50: #eef2ff; --indigo-100: #e0e7ff; --indigo-200: #c7d2fe; --indigo-600: #4f46e5; --indigo-700: #4338ca;
       --emerald-50: #ecfdf5; --emerald-500: #10b981; --emerald-900: #064e3b;
-      --rose-50: #fff1f2; --rose-500: #f43f5e; --rose-900: #881337;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      margin: 0; min-height: 100vh; background: var(--slate-50); color: var(--slate-900);
+      margin: 0; background: var(--slate-50); color: var(--slate-900);
       font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      line-height: 1.6; -webkit-font-smoothing: antialiased; word-break: keep-all;
     }
     a { color: inherit; }
-    header { background: #fff; border-bottom: 1px solid var(--slate-200); }
-    .wrap { max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
-    .nav { display: flex; align-items: center; justify-content: space-between; height: 3.5rem; }
-    .brand { font-weight: 700; text-decoration: none; }
-    .nav a.gh { font-size: .875rem; color: var(--slate-600); text-decoration: none; }
-    .nav a.gh:hover { color: var(--slate-900); }
-    main { padding: 3rem 0 4rem; }
-    h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 .75rem; letter-spacing: -0.02em; }
-    .lead { font-size: 1.125rem; color: var(--slate-600); margin: 0 0 1.75rem; max-width: 36rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+    .wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* 상단 바 */
+    header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--slate-200); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 3.75rem; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; text-decoration: none; }
+    .logo { width: 1.75rem; height: 1.75rem; border-radius: .5rem; background: var(--indigo-600); color: #fff; display: grid; place-items: center; font-size: .9rem; }
+    .nav-links { display: flex; align-items: center; gap: 1.25rem; font-size: .9375rem; }
+    .nav-links a.text { color: var(--slate-600); text-decoration: none; }
+    .nav-links a.text:hover { color: var(--slate-900); }
+
+    /* 버튼 */
     .btn {
-      display: inline-flex; align-items: center; gap: .375rem; padding: .625rem 1.125rem;
-      border-radius: .5rem; font-weight: 600; font-size: .9375rem; text-decoration: none;
-      border: 1px solid transparent; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
+      padding: .75rem 1.375rem; border-radius: .625rem; font-weight: 700; font-size: 1rem;
+      text-decoration: none; border: 1px solid transparent; transition: background .15s, transform .15s;
     }
-    .btn-primary { background: var(--indigo-600); color: #fff; }
-    .btn-primary:hover { background: var(--indigo-700); }
-    .btn-primary[aria-disabled="true"] { background: var(--slate-300); color: var(--slate-600); cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 3px; }
+    .btn-primary { background: var(--indigo-600); color: #fff; box-shadow: 0 6px 16px -6px rgba(79,70,229,.6); }
+    .btn-primary:hover { background: var(--indigo-700); transform: translateY(-1px); }
     .btn-ghost { background: #fff; border-color: var(--slate-300); color: var(--slate-700); }
     .btn-ghost:hover { background: var(--slate-100); }
-    .note { font-size: .875rem; color: var(--slate-500); }
-    section { margin-top: 3.5rem; }
-    h2 { font-size: 1.25rem; margin: 0 0 1rem; }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
-    .card { background: #fff; border: 1px solid var(--slate-200); border-radius: .75rem; padding: 1.25rem; }
-    .card h3 { font-size: 1rem; margin: 0 0 .375rem; }
+    .btn-sm { padding: .5rem 1rem; font-size: .9375rem; box-shadow: none; }
+
+    /* 첫 화면 */
+    .hero { padding: 4.5rem 0 3.5rem; display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; }
+    .badge { display: inline-flex; gap: .375rem; align-items: center; font-size: .8125rem; font-weight: 600; color: var(--indigo-700); background: var(--indigo-50); border: 1px solid var(--indigo-200); border-radius: 999px; padding: .25rem .75rem; }
+    h1 { font-size: 2.625rem; line-height: 1.2; letter-spacing: -0.03em; margin: 1rem 0; }
+    h1 em { font-style: normal; color: var(--indigo-600); }
+    .lead { font-size: 1.125rem; color: var(--slate-600); margin: 0 0 2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .fine { margin-top: 1rem; font-size: .875rem; color: var(--slate-500); }
+
+    /* 미리보기 (그림용, 동작하지 않음) */
+    .preview { position: relative; }
+    .mock { background: #fff; border: 1px solid var(--slate-200); border-radius: 1rem; padding: 1.25rem; box-shadow: 0 20px 40px -20px rgba(15,23,42,.25); }
+    .mock-label { font-size: .75rem; font-weight: 700; color: var(--slate-500); margin-bottom: .5rem; letter-spacing: .02em; }
+    .mock-note { font-size: .875rem; color: var(--slate-600); background: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: .625rem; padding: .75rem .875rem; }
+    .mock-arrow { text-align: center; color: var(--indigo-600); font-weight: 700; font-size: .8125rem; margin: .75rem 0; }
+    .mock-q { font-weight: 600; font-size: .9375rem; margin-bottom: .625rem; }
+    .mock-choice { font-size: .875rem; border: 1px solid var(--slate-300); border-radius: .5rem; padding: .5rem .75rem; margin-top: .375rem; }
+    .mock-choice.ok { background: var(--emerald-50); border-color: var(--emerald-500); color: var(--emerald-900); font-weight: 600; }
+    .mock-exp { margin-top: .625rem; font-size: .8125rem; color: var(--slate-600); background: var(--slate-100); border-radius: .5rem; padding: .5rem .75rem; }
+
+    /* 공통 섹션 */
+    section.block { padding: 3.5rem 0; }
+    .eyebrow { font-size: .8125rem; font-weight: 700; color: var(--indigo-600); letter-spacing: .04em; }
+    h2 { font-size: 1.75rem; letter-spacing: -0.02em; margin: .375rem 0 1.75rem; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .card { background: #fff; border: 1px solid var(--slate-200); border-radius: .875rem; padding: 1.5rem; }
+    .icon { width: 2.5rem; height: 2.5rem; border-radius: .625rem; background: var(--indigo-50); display: grid; place-items: center; font-size: 1.25rem; margin-bottom: .875rem; }
+    .card h3 { font-size: 1.0625rem; margin: 0 0 .375rem; }
     .card p { margin: 0; color: var(--slate-600); font-size: .9375rem; }
-    .steps { margin: 0; padding-left: 1.25rem; color: var(--slate-700); }
-    .steps li { margin-bottom: .375rem; }
-    .demo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-    .tag { font-size: .75rem; font-weight: 600; color: var(--indigo-700); background: var(--indigo-50);
-           border: 1px solid var(--indigo-200); border-radius: 999px; padding: .125rem .625rem; white-space: nowrap; }
-    .quiz { display: grid; gap: 1rem; }
-    .q-title { font-weight: 600; margin: 0 0 .875rem; }
-    .choices { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-    .choice {
-      width: 100%; text-align: left; font: inherit; color: inherit; background: #fff;
-      border: 1px solid var(--slate-300); border-radius: .5rem; padding: .625rem .875rem; cursor: pointer;
+
+    .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; counter-reset: step; }
+    .steps li { counter-increment: step; background: #fff; border: 1px solid var(--slate-200); border-radius: .875rem; padding: 1.25rem; font-size: .9375rem; color: var(--slate-700); }
+    .steps li::before { content: counter(step); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--indigo-600); color: #fff; font-weight: 700; font-size: .875rem; margin-bottom: .75rem; }
+    .steps strong { display: block; color: var(--slate-900); margin-bottom: .125rem; }
+
+    /* 마지막 행동 유도 */
+    .cta { background: var(--indigo-600); color: #fff; border-radius: 1.25rem; padding: 3rem 2rem; text-align: center; margin: 1rem 0 4rem; }
+    .cta h2 { color: #fff; margin: 0 0 .5rem; }
+    .cta p { margin: 0 0 1.75rem; color: var(--indigo-100); }
+    .cta .btn-primary { background: #fff; color: var(--indigo-700); box-shadow: none; }
+    .cta .btn-primary:hover { background: var(--indigo-50); }
+
+    footer { border-top: 1px solid var(--slate-200); padding: 1.75rem 0; color: var(--slate-500); font-size: .875rem; }
+    .foot { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 3rem; gap: 2.5rem; }
+      .features { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr 1fr; }
     }
-    .choice:hover:not(:disabled) { background: var(--slate-50); border-color: var(--slate-500); }
-    .choice:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
-    .choice:disabled { cursor: default; }
-    .choice.correct { background: var(--emerald-50); border-color: var(--emerald-500); color: var(--emerald-900); }
-    .choice.wrong { background: var(--rose-50); border-color: var(--rose-500); color: var(--rose-900); }
-    .result { margin-top: .875rem; padding: .75rem .875rem; border-radius: .5rem; background: var(--slate-100); font-size: .9375rem; }
-    .result strong { display: block; margin-bottom: .25rem; }
-    .result .retry { margin-top: .5rem; font-size: .875rem; padding: .375rem .75rem; }
-    footer { border-top: 1px solid var(--slate-200); padding: 1.5rem 0; color: var(--slate-500); font-size: .875rem; }
-    @media (max-width: 480px) { h1 { font-size: 1.625rem; } main { padding-top: 2rem; } }
+    @media (max-width: 520px) {
+      h1 { font-size: 2rem; }
+      .steps { grid-template-columns: 1fr; }
+      .nav-links a.text { display: none; }
+      .actions .btn { flex: 1 1 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
   </style>
 </head>
-<body data-app-url="https://study-app-ten-eta.vercel.app/">
+<body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="./">공부 노트 퀴즈</a>
-      <a class="gh" href="https://github.com/lee-tae-in/study-app">GitHub 저장소 →</a>
+      <a class="brand" href="./"><span class="logo" aria-hidden="true">Q</span>공부 노트 퀴즈</a>
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <a class="text" href="#features">기능</a>
+        <a class="text" href="#how">사용 방법</a>
+        <a class="btn btn-primary btn-sm" href="https://study-app-ten-eta.vercel.app/">시작하기</a>
+      </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <h1>공부 노트를 붙여 넣으면<br>AI가 4지선다 퀴즈로 바꿔 줘요</h1>
-    <p class="lead">과목과 노트(최대 2,000자)를 넣고 문항 수(3~5개)를 고르면 문제가 만들어져요. 마음에 드는 문제는 과목별로 저장해 두고 다시 풀 수 있어요.</p>
-    <div class="actions">
-      <a id="open-app" class="btn btn-primary" href="#" aria-disabled="true">앱 열기</a>
-      <a class="btn btn-ghost" href="#demo">예시 문제 풀어 보기</a>
-    </div>
-    <p id="app-note" class="note">앱은 아직 배포 준비 중이에요.</p>
+    <section class="hero">
+      <div>
+        <span class="badge">✨ 무료 · 로그인 없이 바로</span>
+        <h1>노트만 붙여 넣으면<br><em>4지선다 퀴즈</em>가 돼요</h1>
+        <p class="lead">정리한 노트로 AI가 시험 대비 문제를 만들어 줘요. 바로 풀어 보고, 과목별로 모아 두었다가 시험 전에 다시 풀 수 있어요.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://study-app-ten-eta.vercel.app/">시작하기 →</a>
+          <a class="btn btn-ghost" href="https://study-app-ten-eta.vercel.app/history">나의 학습 기록</a>
+        </div>
+        <p class="fine">노트는 최대 2,000자, 한 번에 3~5문항까지 만들 수 있어요.</p>
+      </div>
 
-    <section aria-labelledby="features-title">
-      <h2 id="features-title">할 수 있는 것</h2>
+      <div class="preview" aria-hidden="true">
+        <div class="mock">
+          <div class="mock-label">공부 노트 · 생물</div>
+          <div class="mock-note">광합성은 식물이 엽록체에서 빛에너지를 이용해 이산화탄소와 물로 포도당과 산소를 만드는 과정이다.</div>
+          <div class="mock-arrow">↓ AI가 문제로 바꿔요</div>
+          <div class="mock-q">1. 광합성이 일어나는 세포 속 장소는?</div>
+          <div class="mock-choice">① 미토콘드리아</div>
+          <div class="mock-choice ok">② 엽록체 ✓</div>
+          <div class="mock-choice">③ 핵</div>
+          <div class="mock-choice">④ 세포막</div>
+          <div class="mock-exp">정답이에요! 광합성은 엽록체에서 일어나요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="block" aria-labelledby="features-title">
+      <div class="eyebrow">기능</div>
+      <h2 id="features-title">복습에 필요한 것만 담았어요</h2>
       <div class="features">
         <div class="card">
+          <div class="icon" aria-hidden="true">📝</div>
           <h3>노트 → AI 퀴즈</h3>
-          <p>보기 4개짜리 문제를 요청한 개수만큼 만들어요. 정답 위치는 골고루 섞여요.</p>
+          <p>보기 4개짜리 문제를 원하는 개수만큼 만들어요. 노트에 있는 내용으로만 출제하고, 정답 위치는 골고루 섞여요.</p>
         </div>
         <div class="card">
-          <h3>바로 풀어 보기</h3>
-          <p>보기를 누르면 정답과 오답을 표시하고 해설을 보여 줘요.</p>
+          <div class="icon" aria-hidden="true">✅</div>
+          <h3>바로 풀고 해설 보기</h3>
+          <p>보기를 누르면 정답과 오답을 표시하고 해설을 보여 줘요. "다시 풀기"로 몇 번이고 다시 풀 수 있어요.</p>
         </div>
         <div class="card">
-          <h3>나의 학습 기록</h3>
-          <p>과목별로 저장하고, 최신순·오래된 순으로 정렬하고, 수정·삭제할 수 있어요.</p>
+          <div class="icon" aria-hidden="true">📚</div>
+          <h3>과목별 학습 기록</h3>
+          <p>마음에 드는 문제는 과목별로 저장해요. 최신순·오래된 순으로 보고, 문제를 고치거나 지울 수 있어요.</p>
         </div>
       </div>
     </section>
 
-    <section id="demo" aria-labelledby="demo-title">
-      <div class="demo-head">
-        <h2 id="demo-title">예시 문제</h2>
-        <span class="tag">미리 만든 예시예요</span>
-      </div>
-      <p class="note" style="margin-top:0">실제 앱에서는 내 노트로 이런 문제가 만들어져요. 보기를 눌러 보세요.</p>
-      <div id="quiz" class="quiz"></div>
-    </section>
-
-    <section aria-labelledby="how-title">
-      <h2 id="how-title">사용 방법</h2>
+    <section id="how" class="block" aria-labelledby="how-title">
+      <div class="eyebrow">사용 방법</div>
+      <h2 id="how-title">1분이면 첫 퀴즈를 만들 수 있어요</h2>
       <ol class="steps">
-        <li>과목 이름과 공부 노트를 입력해요.</li>
-        <li>문항 수(3~5개)를 고르고 "퀴즈 만들기"를 눌러요.</li>
-        <li>문제를 풀어 보고, 마음에 들면 저장해요.</li>
-        <li>"나의 학습 기록"에서 과목을 골라 다시 풀어요.</li>
+        <li><strong>노트 붙여 넣기</strong>과목 이름과 공부한 내용을 입력해요.</li>
+        <li><strong>문항 수 고르기</strong>3~5개 중에 고르고 "퀴즈 만들기"를 눌러요.</li>
+        <li><strong>풀어 보기</strong>보기를 눌러 정답과 해설을 확인해요.</li>
+        <li><strong>저장하고 복습</strong>"나의 학습 기록"에서 과목별로 다시 풀어요.</li>
       </ol>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">오늘 공부한 노트, 퀴즈로 바꿔 볼까요?</h2>
+      <p>가입도 설치도 필요 없어요.</p>
+      <a class="btn btn-primary" href="https://study-app-ten-eta.vercel.app/">시작하기 →</a>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">공부 노트 퀴즈 · 소스 코드는 <a href="https://github.com/lee-tae-in/study-app">GitHub</a>에 있어요.</div>
+    <div class="wrap foot">
+      <span>공부 노트 퀴즈 · AI 문제는 틀릴 수 있으니 노트와 함께 확인하세요.</span>
+      <a href="https://github.com/lee-tae-in/study-app">GitHub</a>
+    </div>
   </footer>
-
-  <script>
-    (function () {
-      // 앱 주소가 정해지면 "앱 열기" 버튼을 켠다.
-      var appUrl = (document.body.getAttribute("data-app-url") || "").trim();
-      var openApp = document.getElementById("open-app");
-      var appNote = document.getElementById("app-note");
-      if (appUrl) {
-        openApp.href = appUrl;
-        openApp.removeAttribute("aria-disabled");
-        appNote.hidden = true;
-      } else {
-        openApp.addEventListener("click", function (e) { e.preventDefault(); });
-      }
-
-      var MARKS = ["①", "②", "③", "④"];
-      var QUESTIONS = [
-        {
-          question: "식물이 빛에너지를 이용해 포도당을 만드는 과정은?",
-          choices: ["호흡", "광합성", "증산 작용", "발효"],
-          answerIndex: 1,
-          explanation: "광합성은 엽록체에서 빛에너지로 이산화탄소와 물을 이용해 포도당과 산소를 만드는 과정이에요."
-        },
-        {
-          question: "조선을 세운 사람은?",
-          choices: ["왕건", "세종", "이성계", "정도전"],
-          answerIndex: 2,
-          explanation: "이성계는 1392년 조선을 세웠어요. 정도전은 건국을 도운 신하예요."
-        }
-      ];
-
-      var quiz = document.getElementById("quiz");
-
-      QUESTIONS.forEach(function (q, qi) {
-        var card = document.createElement("article");
-        card.className = "card";
-
-        var title = document.createElement("p");
-        title.className = "q-title";
-        title.textContent = (qi + 1) + ". " + q.question;
-        card.appendChild(title);
-
-        var list = document.createElement("ul");
-        list.className = "choices";
-        var buttons = q.choices.map(function (text, ci) {
-          var li = document.createElement("li");
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "choice";
-          btn.textContent = MARKS[ci] + " " + text;
-          btn.addEventListener("click", function () { answer(ci); });
-          li.appendChild(btn);
-          list.appendChild(li);
-          return btn;
-        });
-        card.appendChild(list);
-
-        var result = document.createElement("div");
-        result.className = "result";
-        result.hidden = true;
-        result.setAttribute("aria-live", "polite");
-        card.appendChild(result);
-
-        function answer(picked) {
-          buttons.forEach(function (b, i) {
-            b.disabled = true;
-            if (i === q.answerIndex) b.classList.add("correct");
-            else if (i === picked) b.classList.add("wrong");
-          });
-          result.textContent = "";
-          var head = document.createElement("strong");
-          head.textContent = picked === q.answerIndex
-            ? "정답이에요!"
-            : "아쉬워요. 정답은 " + MARKS[q.answerIndex] + "번이에요.";
-          var body = document.createElement("span");
-          body.textContent = q.explanation;
-          var retry = document.createElement("button");
-          retry.type = "button";
-          retry.className = "btn btn-ghost retry";
-          retry.textContent = "다시 풀기";
-          retry.addEventListener("click", reset);
-          result.appendChild(head);
-          result.appendChild(body);
-          result.appendChild(document.createElement("br"));
-          result.appendChild(retry);
-          result.hidden = false;
-        }
-
-        function reset() {
-          buttons.forEach(function (b) {
-            b.disabled = false;
-            b.classList.remove("correct", "wrong");
-          });
-          result.hidden = true;
-          buttons[0].focus();
-        }
-
-        quiz.appendChild(card);
-      });
-    })();
-  </script>
 </body>
 </html>
