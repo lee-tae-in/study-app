@@ -242,6 +242,23 @@ export default function NotebookDemo() {
     const tilt = !reduce && window.matchMedia("(pointer: fine)").matches;
     if (tilt) window.addEventListener("pointermove", onMove);
 
+    // 스크롤 위치에 따라 노트가 일어섰다 눕는다: 화면 아래에선 더 기울고, 위로 올라가면 평평해진다
+    let scrollFrame = 0;
+    function onScroll() {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        const r = book!.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const p = Math.max(-1, Math.min(1, (vh / 2 - (r.top + r.height / 2)) / vh));
+        book!.style.setProperty("--sp", p.toFixed(3));
+      });
+    }
+    if (!reduce) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    }
+
     left.innerHTML = introPage();
     right.innerHTML = blankPage();
     if (reduce) {
@@ -260,6 +277,8 @@ export default function NotebookDemo() {
       cancelled = true;
       turn.removeEventListener("click", onTurn);
       if (tilt) window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(scrollFrame);
     };
   }, []);
 
