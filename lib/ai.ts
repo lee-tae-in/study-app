@@ -1,16 +1,10 @@
-import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import {
-  aiOutputSchema,
-  shuffleChoices,
-  validateQuizOutput,
-  type Question,
-  type QuizInput,
-} from "./schema";
+import { ApiError, FinishReason, GoogleGenAI, type GenerateContentResponse } from "@google/genai";
+import { shuffleChoices, validateQuizOutput, type Question, type QuizInput } from "./schema";
 
 // 서버 전용 모듈: API 키를 쓰므로 화면(클라이언트) 코드에서 import하지 않는다.
 
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+// 무료 한도가 가장 넉넉한 Flash-Lite 최신 버전. GEMINI_MODEL로 바꿀 수 있다.
+const MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
 const MAX_ATTEMPTS = 2; // 검증 실패 시 1회 재시도
 
 const SYSTEM_PROMPT = `너는 학생의 공부 노트로 시험 대비 4지선다 문제를 만드는 출제자다.
@@ -24,6 +18,35 @@ const SYSTEM_PROMPT = `너는 학생의 공부 노트로 시험 대비 4지선�
 - 해설은 노트 내용을 근거로 왜 그것이 정답인지 1~2문장으로 쓴다.
 - 문제, 보기, 해설은 한국어로 쓴다. 외국어 과목이면 필요한 표현은 그 언어 그대로 써도 된다.`;
 
+/** Gemini가 이 모양의 JSON으로만 답하게 한다. 최종 규칙 검사는 validateQuizOutput이 한다. */
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          question: { type: "string" },
+          choices: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
+          answerIndex: { type: "integer", minimum: 0, maximum: 3 },
+          explanation: { type: "string" },
+        },
+        required: ["question", "choices", "answerIndex", "explanation"],
+        propertyOrdering: ["question", "choices", "answerIndex", "explanation"],
+      },
+    },
+  },
+  required: ["questions"],
+};
+
+const BLOCKED_FINISH = new Set<string>([
+  FinishReason.SAFETY,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.BLOCKLIST,
+  FinishReason.SPII,
+]);
+
 export class QuizError extends Error {
   constructor(
     message: string,
@@ -33,9 +56,17 @@ export class QuizError extends Error {
   }
 }
 
-let client: Anthropic | null = null;
-function getClient(): Anthropic {
-  client ??= new Anthropic();
+const CONFIG_ERROR = "서버의 AI 설정에 문제가 있어요. 관리자에게 알려 주세요.";
+
+let client: GoogleGenAI | null = null;
+function getClient(): GoogleGenAI {
+  if (client) return client;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("[quiz] GEMINI_API_KEY가 없어요 (.env.local 또는 Vercel 환경변수 확인)");
+    throw new QuizError(CONFIG_ERROR, 500);
+  }
+  client = new GoogleGenAI({ apiKey });
   return client;
 }
 
@@ -44,30 +75,34 @@ function stripTags(text: string): string {
   return text.replace(/<\/?\s*(note|subject)\s*>/gi, "");
 }
 
-async function requestQuiz(input: QuizInput): Promise<unknown> {
-  const response = await getClient().beta.messages.parse({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: "medium",
-      format: betaZodOutputFormat(aiOutputSchema),
-    },
-    system: SYSTEM_PROMPT,
-    messages: [
-      {
-        role: "user",
-        content: `<subject>${stripTags(input.subject)}</subject>\n문항 수: ${input.count}\n\n<note>\n${stripTags(input.note)}\n</note>`,
-      },
-    ],
-  });
-
-  if (response.stop_reason === "refusal") {
+/** 응답에서 JSON을 꺼낸다. 길이 초과·JSON 깨짐은 null(검증 실패 → 재시도)로, 차단은 바로 오류로. */
+function readResponse(response: GenerateContentResponse): unknown {
+  const finish = response.candidates?.[0]?.finishReason;
+  if (response.promptFeedback?.blockReason || (finish && BLOCKED_FINISH.has(finish))) {
     throw new QuizError("이 내용으로는 문제를 만들 수 없어요. 노트 내용을 바꿔 다시 시도해 주세요.", 422);
   }
-  if (response.stop_reason === "max_tokens") return null;
-  return response.parsed_output;
+  if (finish === FinishReason.MAX_TOKENS) return null;
+  const text = response.text;
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function requestQuiz(input: QuizInput): Promise<unknown> {
+  const response = await getClient().models.generateContent({
+    model: MODEL,
+    contents: `<subject>${stripTags(input.subject)}</subject>\n문항 수: ${input.count}\n\n<note>\n${stripTags(input.note)}\n</note>`,
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      responseMimeType: "application/json",
+      responseJsonSchema: RESPONSE_SCHEMA,
+      maxOutputTokens: 8192,
+    },
+  });
+  return readResponse(response);
 }
 
 /**
@@ -92,19 +127,20 @@ export async function generateQuiz(input: QuizInput): Promise<Question[]> {
 
 function toQuizError(error: unknown): QuizError {
   if (error instanceof QuizError) return error;
-  if (
-    error instanceof CredentialsError ||
-    error instanceof Anthropic.AuthenticationError ||
-    error instanceof Anthropic.PermissionDeniedError
-  ) {
-    console.error("[quiz] Claude API 인증 실패 (.env.local의 ANTHROPIC_API_KEY 확인):", error.message);
-    return new QuizError("서버의 AI 설정에 문제가 있어요. 관리자에게 알려 주세요.", 500);
-  }
-  if (error instanceof Anthropic.RateLimitError) {
-    return new QuizError("AI 요청이 많아요. 잠시 후 다시 시도해 주세요.", 503);
-  }
-  if (error instanceof Anthropic.APIError) {
-    console.error(`[quiz] Claude API 오류 ${error.status}:`, error.message);
+  if (error instanceof ApiError) {
+    // Gemini는 잘못된 키를 400(API key not valid)으로 돌려주기도 한다.
+    if (error.status === 401 || error.status === 403 || /api key/i.test(error.message)) {
+      console.error("[quiz] Gemini API 인증 실패 (GEMINI_API_KEY 확인):", error.message);
+      return new QuizError(CONFIG_ERROR, 500);
+    }
+    if (error.status === 429) {
+      return new QuizError("AI 무료 사용량이 잠시 꽉 찼어요. 잠시 후(또는 내일) 다시 시도해 주세요.", 503);
+    }
+    if (error.status === 404) {
+      console.error(`[quiz] Gemini 모델을 찾을 수 없어요 (GEMINI_MODEL=${MODEL} 확인):`, error.message);
+      return new QuizError(CONFIG_ERROR, 500);
+    }
+    console.error(`[quiz] Gemini API 오류 ${error.status}:`, error.message);
     return new QuizError("AI 서버에 연결하지 못했어요. 다시 시도해 주세요.", 502);
   }
   console.error("[quiz] 알 수 없는 오류:", error);

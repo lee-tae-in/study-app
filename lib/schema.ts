@@ -68,20 +68,6 @@ export const saveInputSchema = z.object({
 });
 export type SaveInput = z.infer<typeof saveInputSchema>;
 
-/**
- * AI 응답 형식(structured outputs용). 제약을 느슨하게 두고,
- * 실제 규칙 검증은 validateQuizOutput에서 한다.
- */
-export const aiOutputSchema = z.object({
-  questions: z.array(
-    z.object({
-      question: z.string(),
-      choices: z.array(z.string()),
-      answerIndex: z.number().int(),
-      explanation: z.string(),
-    }),
-  ),
-});
 
 export type QuizValidationResult =
   | { ok: true; questions: Question[] }

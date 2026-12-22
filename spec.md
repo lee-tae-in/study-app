@@ -16,7 +16,9 @@
 
 ## 2. 기술 스택 (기본값, 변경 시 이 문서부터 수정)
 - Next.js (App Router) + TypeScript
-- AI: Anthropic Claude API (`@anthropic-ai/sdk`), 모델은 환경변수 `ANTHROPIC_MODEL`로 지정
+- AI: Google Gemini API (`@google/genai`, 무료 요금제), 키는 `GEMINI_API_KEY`, 모델은 `GEMINI_MODEL`(기본값 `gemini-flash-lite-latest`)
+  - JSON 형식(`responseJsonSchema`)으로 답을 받고, 서버에서 zod로 다시 검증한다
+  - 무료 한도를 넘으면(429) "잠시 후 다시 시도해 주세요"로 안내하고 요금은 나가지 않는다
 - DB: SQLite 호환 libSQL (`@libsql/client`)
   - 배포(Vercel): Turso DB. 환경변수 `TURSO_DATABASE_URL`(libsql://…), `TURSO_AUTH_TOKEN`
   - 로컬: 위 환경변수가 없으면 파일 `data/study.db` (테스트는 `DATABASE_PATH`로 임시 파일 지정)
@@ -36,7 +38,7 @@ app/
   api/subjects/route.ts    # GET: 과목 목록
 components/                # QuestionCard 등 화면 조각
 lib/
-  ai.ts                    # Claude 호출 (서버 전용)
+  ai.ts                    # Gemini 호출 (서버 전용)
   db.ts                    # SQLite 연결·테이블 생성·저장/조회 함수 (서버 전용)
   schema.ts                # zod 스키마 (입력·문항 공통)
 data/study.db              # 로컬 DB 파일 (git 제외)
@@ -104,7 +106,7 @@ index.html                 # GitHub Pages 소개 페이지 (정적, 앱과 별�
 3. 삭제한 문항은 다시 나타나지 않는다.
 
 ## 7. 보안·비밀값
-- `ANTHROPIC_API_KEY`, `TURSO_AUTH_TOKEN`은 `.env.local`(로컬)과 Vercel 환경변수에만 두고 git에 올리지 않는다(`.gitignore` 포함). `.env.example`에는 키 이름만 적는다.
+- `GEMINI_API_KEY`, `TURSO_AUTH_TOKEN`은 `.env.local`(로컬)과 Vercel 환경변수에만 두고 git에 올리지 않는다(`.gitignore` 포함). `.env.example`에는 키 이름만 적는다.
 - `index.html`(GitHub Pages)에는 비밀값이나 API 호출을 넣지 않는다.
 - API 키를 쓰는 코드는 서버 파일(`lib/ai.ts`, `app/api/**`)에만 둔다.
 - 서버는 화면 검증을 믿지 않고 모든 입력을 다시 검증한다.
