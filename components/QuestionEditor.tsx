@@ -9,8 +9,7 @@ type Props = {
   onCancel: () => void;
 };
 
-const inputClass =
-  "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200";
+const inputClass = "field";
 
 /** 문항 수정 폼: 저장 전에 보기 4개·중복 없음·정답 선택 규칙을 검사한다. */
 export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
@@ -39,9 +38,9 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
   }
 
   return (
-    <div className="grid gap-3 rounded-2xl border-2 border-indigo-200 bg-white p-5 shadow-sm">
-      <label className="grid gap-1 text-sm font-medium">
-        문제
+    <div className="grid gap-4 rounded-md border-2 border-dashed border-ink/40 bg-white/60 p-4 sm:p-5">
+      <label className="grid gap-1">
+        <span className="hand text-2xl leading-none">문제</span>
         <textarea
           className={inputClass}
           rows={2}
@@ -51,11 +50,12 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
       </label>
 
       <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">보기 (정답에 체크)</legend>
+        <legend className="mb-1"><span className="hand text-2xl leading-none">보기</span> <span className="text-sm text-graphite/60">(정답에 체크)</span></legend>
         {draft.choices.map((choice, i) => (
           <div key={i} className="flex items-center gap-2">
             <input
               type="radio"
+              className="h-4 w-4 accent-ink"
               name="answer"
               aria-label={`${i + 1}번을 정답으로`}
               checked={draft.answerIndex === i}
@@ -71,8 +71,8 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
         ))}
       </fieldset>
 
-      <label className="grid gap-1 text-sm font-medium">
-        해설
+      <label className="grid gap-1">
+        <span className="hand text-2xl leading-none">해설</span>
         <textarea
           className={inputClass}
           rows={2}
@@ -81,17 +81,17 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
         />
       </label>
 
-      {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
+      {error && <p className="text-sm text-red-pen" role="alert">{error}</p>}
 
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
+      <div className="flex items-center justify-end gap-3">
+        <button type="button" onClick={onCancel} disabled={saving} className="btn-pencil">
           취소
         </button>
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="btn btn-ink px-4 py-1.5 text-base"
         >
           {saving ? "저장 중…" : "수정 저장"}
         </button>

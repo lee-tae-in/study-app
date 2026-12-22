@@ -1,33 +1,33 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { TurnLink } from "@/components/PageTurn";
 
-const LINKS = [
-  { href: "/", label: "퀴즈 만들기" },
-  { href: "/history", label: "나의 학습 기록" },
+const TABS = [
+  { href: "/quiz", label: "퀴즈 만들기", color: "bg-highlight" },
+  { href: "/history", label: "나의 학습 기록", color: "bg-[#a9dcc6]" },
 ];
 
+/** 노트 위쪽에 붙은 색인 탭. 지금 보고 있는 탭은 종이와 이어져 보인다. */
 export default function NavBar() {
   const pathname = usePathname();
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-3xl items-center gap-6 px-4 py-3">
-        <span className="font-bold text-indigo-700">공부 노트 퀴즈</span>
-        <div className="flex gap-1">
-          {LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
-                pathname === link.href ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-    </header>
+    <nav aria-label="노트 탭" className="absolute -top-10 right-4 z-0 flex gap-1.5 sm:right-8">
+      {TABS.map((tab) => {
+        const active = pathname === tab.href;
+        return (
+          <TurnLink
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={`hand rounded-t-lg px-4 pb-4 text-xl leading-none text-graphite no-underline shadow-[0_-2px_6px_rgba(0,0,0,0.12)] transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:text-2xl ${
+              active ? "bg-paper pt-3" : `${tab.color} translate-y-1.5 pt-2.5 hover:translate-y-0.5`
+            }`}
+          >
+            {tab.label}
+          </TurnLink>
+        );
+      })}
+    </nav>
   );
 }

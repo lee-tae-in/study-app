@@ -23,26 +23,31 @@
   - 배포(Vercel): Turso DB. 환경변수 `TURSO_DATABASE_URL`(libsql://…), `TURSO_AUTH_TOKEN`
   - 로컬: 위 환경변수가 없으면 파일 `data/study.db` (테스트는 `DATABASE_PATH`로 임시 파일 지정)
   - Vercel은 서버 파일이 남지 않으므로 배포 환경에서 로컬 파일 DB를 쓰지 않는다(설정 누락 시 오류)
-- 배포: Vercel (서버 함수 필요). GitHub Pages에는 소개용 정적 `index.html`만 둔다
+- 배포: Vercel (서버 함수 필요). GitHub Pages의 `index.html`은 앱 주소로 넘겨 주는 이동 페이지만 둔다
 - 입력·출력 검증: zod
-- 스타일: Tailwind CSS
+- 스타일: Tailwind CSS v4 (`app/globals.css`의 `@theme`에 색·글꼴 토큰), 글꼴은 `next/font/google`(나눔펜, 고운돋움)
+- 디자인: 공책 테마. 표지(`/`) → 퀴즈 만들기(`/quiz`) → 나의 학습 기록(`/history`)은 같은 탭에서 이어지고,
+  화면을 옮길 때 공책 장이 넘어가는 효과(`components/PageTurn.tsx`의 `TurnLink`)를 쓴다. 3D는 CSS만 쓴다(라이브러리 없음)
+  - 동작 줄이기 설정(`prefers-reduced-motion`)이면 넘김·글씨 쓰기 효과 없이 바로 보여 준다
 
 ## 3. 폴더 구조
 ```
 app/
-  page.tsx                 # 기능 1: 퀴즈 만들기 화면
-  history/page.tsx         # 기능 2: 나의 학습 기록 화면
+  page.tsx                 # 표지(소개) 화면 + 연필로 쓰는 공책 데모, 스타일은 landing.css
+  (notebook)/layout.tsx    # 공책 틀(스프링, 색인 탭, 넘김 면) — 퀴즈·기록 화면 공통
+  (notebook)/quiz/page.tsx     # 기능 1: 퀴즈 만들기 화면
+  (notebook)/history/page.tsx  # 기능 2: 나의 학습 기록 화면
   api/quiz/route.ts        # POST: AI로 문항 생성 (저장 안 함)
   api/questions/route.ts   # GET: 과목별 조회 / POST: 문항 묶음 저장
   api/questions/[id]/route.ts  # PATCH: 수정 / DELETE: 삭제
   api/subjects/route.ts    # GET: 과목 목록
-components/                # QuestionCard 등 화면 조각
+components/                # QuestionCard, PageTurn(장 넘김), NotebookDemo(표지 데모) 등 화면 조각
 lib/
   ai.ts                    # Gemini 호출 (서버 전용)
   db.ts                    # SQLite 연결·테이블 생성·저장/조회 함수 (서버 전용)
   schema.ts                # zod 스키마 (입력·문항 공통)
 data/study.db              # 로컬 DB 파일 (git 제외)
-index.html                 # GitHub Pages 소개 페이지 (정적, 앱과 별개)
+index.html                 # GitHub Pages → 앱 주소로 이동 (정적)
 ```
 
 ## 4. 데이터 규칙

@@ -12,30 +12,33 @@ type Props = {
   actions?: ReactNode;
 };
 
-/** 문제 풀기 모드 카드: 정답을 숨겼다가, 보기를 누르면 정답·오답과 해설을 보여 준다. */
+/**
+ * 문제 풀기 모드 카드: 정답을 숨겼다가, 보기를 누르면 빨간 펜으로 채점한다.
+ * 정답 보기에는 동그라미, 고른 오답에는 빗금을 긋고 해설을 보여 준다.
+ */
 export default function QuestionCard({ question, index, meta, actions }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
   const answered = selected !== null;
   const correct = selected === question.answerIndex;
 
-  function choiceStyle(i: number): string {
-    if (!answered) return "border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50";
-    if (i === question.answerIndex) return "border-emerald-500 bg-emerald-50 text-emerald-900";
-    if (i === selected) return "border-rose-500 bg-rose-50 text-rose-900";
-    return "border-slate-200 bg-white text-slate-400";
+  function choiceClass(i: number): string {
+    if (!answered) return "hover:bg-highlight/45";
+    if (i === question.answerIndex) return "font-semibold text-graphite";
+    if (i === selected) return "text-graphite/70 line-through decoration-red-pen decoration-2";
+    return "text-graphite/40";
   }
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="border-t-2 border-dashed border-graphite/20 pt-6">
       <div className="mb-3 flex items-start justify-between gap-3">
-        <h3 className="font-semibold leading-relaxed">
-          <span className="mr-2 text-indigo-600">Q{index + 1}.</span>
+        <h3 className="text-lg leading-relaxed">
+          <span className="hand mr-2 text-3xl leading-none text-ink">{index + 1}.</span>
           {question.question}
         </h3>
         {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
       </div>
 
-      <ol className="grid gap-2">
+      <ol className="grid gap-1.5">
         {question.choices.map((choice, i) => (
           <li key={i}>
             <button
@@ -43,35 +46,34 @@ export default function QuestionCard({ question, index, meta, actions }: Props) 
               disabled={answered}
               onClick={() => setSelected(i)}
               aria-pressed={selected === i}
-              className={`flex w-full items-start gap-2 rounded-xl border px-4 py-2.5 text-left transition-colors disabled:cursor-default ${choiceStyle(i)}`}
+              className={`relative flex w-full items-start gap-2 rounded-md px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-default ${choiceClass(i)}`}
             >
-              <span className="font-medium">{LABELS[i]}</span>
-              <span>{choice}</span>
+              <span>{LABELS[i]}</span>
+              <span className="relative">
+                {choice}
+                {answered && i === question.answerIndex && <span aria-hidden="true" className="pen-circle" />}
+              </span>
+              {answered && i === selected && !correct && (
+                <span aria-hidden="true" className="red-pen ml-1 text-2xl leading-none">✗</span>
+              )}
             </button>
           </li>
         ))}
       </ol>
 
       {answered && (
-        <div
-          role="status"
-          className={`mt-4 rounded-xl p-4 text-sm ${correct ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900"}`}
-        >
-          <p className="mb-1 font-semibold">
-            {correct ? "정답이에요!" : `아쉬워요. 정답은 ${LABELS[question.answerIndex]}번이에요.`}
+        <div role="status" className="mt-3 pl-3">
+          <p className="red-pen text-3xl leading-tight">
+            {correct ? "정답!" : `아쉬워요, 정답은 ${LABELS[question.answerIndex]}번`}
           </p>
-          <p className="leading-relaxed text-slate-700">{question.explanation}</p>
-          <button
-            type="button"
-            onClick={() => setSelected(null)}
-            className="mt-3 text-sm font-medium text-indigo-700 underline underline-offset-2"
-          >
+          <p className="mt-1 leading-relaxed text-graphite/85">{question.explanation}</p>
+          <button type="button" onClick={() => setSelected(null)} className="btn-pencil mt-3">
             다시 풀기
           </button>
         </div>
       )}
 
-      {meta && <div className="mt-3 text-xs text-slate-400">{meta}</div>}
+      {meta && <div className="mt-3 pl-3 text-xs text-graphite/50">{meta}</div>}
     </article>
   );
 }

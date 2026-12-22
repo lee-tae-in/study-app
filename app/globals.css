@@ -1,5 +1,133 @@
 @import "tailwindcss";
 
+/* 노트 테마 색·글꼴 (글꼴 변수는 app/layout.tsx의 next/font에서 넣는다)
+   static: 유틸리티에서 안 써도 CSS 변수로 항상 내보낸다 (app/landing.css, 컴포넌트 클래스가 var()로 씀) */
+@theme static {
+  --color-mat: #2d5a4a;
+  --color-mat-deep: #234a3c;
+  --color-mat-ink: #eef6f2;
+  --color-mat-soft: #c4dbd0;
+  --color-paper: #fafcff;
+  --color-rule: #c9d9ee;
+  --color-margin: #ef8a8a;
+  --color-graphite: #2f343b;
+  --color-ink: #24408e;
+  --color-red-pen: #e03131;
+  --color-highlight: #ffe066;
+  --color-postit: #ffe98a;
+  --font-hand: var(--font-nanum-pen), "Nanum Pen Script", cursive;
+  --font-body: var(--font-gowun), "Gowun Dodum", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
 body {
-  @apply bg-slate-50 text-slate-900;
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--color-mat-ink);
+  font-family: var(--font-body);
+  line-height: 1.7;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+  /* 커팅 매트: 작은 격자 + 5칸마다 굵은 격자 */
+  background-color: var(--color-mat);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+@layer components {
+  .hand { font-family: var(--font-hand); font-weight: 400; }
+
+  /* 줄 노트 종이: --rule(줄 간격), --top(윗칸), --margin(빨간 세로줄 위치) */
+  .paper {
+    --rule: 2.25rem;
+    --top: 4.5rem;
+    --margin: 3.5rem;
+    color: var(--color-graphite);
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(90deg, transparent calc(var(--margin) - 1px), var(--color-margin) calc(var(--margin) - 1px), var(--color-margin) var(--margin), transparent var(--margin)),
+      linear-gradient(var(--color-paper), var(--color-paper)),
+      repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--color-rule) calc(var(--rule) - 1px) var(--rule));
+    background-size: 100% 100%, 100% var(--top), 100% 100%;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-position: 0 0, 0 0, 0 var(--top);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    font: inherit; font-size: 1.0625rem; line-height: 1.4; text-decoration: none; cursor: pointer;
+    padding: 0.75rem 1.5rem; border-radius: 0.5rem; border: 2px solid transparent;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  .btn:focus-visible { outline: 3px solid var(--color-highlight); outline-offset: 3px; }
+  .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .btn-main { background: var(--color-highlight); color: #1f2a24; box-shadow: 0 4px 0 #c9a92a; }
+  .btn-main:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 0 #c9a92a; }
+  .btn-main:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 #c9a92a; }
+  .btn-ink { background: var(--color-ink); color: #fff; box-shadow: 0 4px 0 #172a5e; }
+  .btn-ink:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 0 #172a5e; }
+  .btn-ink:focus-visible, .btn-pencil:focus-visible { outline-color: var(--color-ink); }
+  .btn-line { color: var(--color-mat-ink); border-color: rgba(238, 246, 242, 0.55); }
+  .btn-line:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); }
+  /* 종이 위 보조 버튼: 연필로 그린 테두리 */
+  .btn-pencil {
+    color: var(--color-graphite); background: transparent; font-size: 0.95rem; padding: 0.35rem 0.9rem;
+    border: 1.5px solid rgba(47, 52, 59, 0.55); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  }
+  .btn-pencil:not(:disabled):hover { background: rgba(47, 52, 59, 0.06); }
+  .btn-pencil.danger { color: var(--color-red-pen); border-color: rgba(224, 49, 49, 0.6); }
+  .btn-pencil[aria-pressed="true"] { background: var(--color-graphite); color: var(--color-paper); }
+
+  /* 종이 위 입력칸 */
+  .field {
+    width: 100%; font: inherit; color: var(--color-graphite);
+    background: rgba(255, 255, 255, 0.75); padding: 0.55rem 0.8rem;
+    border: 1.5px solid rgba(47, 52, 59, 0.35); border-radius: 0.4rem;
+  }
+  .field:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgba(36, 64, 142, 0.18); }
+  .field[aria-invalid="true"] { border-color: var(--color-red-pen); }
+  /* 공부한 내용 칸: 줄 노트처럼 */
+  .field-lined {
+    --line: 2rem;
+    line-height: var(--line); padding-top: 0.25rem;
+    background-color: rgba(255, 255, 255, 0.75);
+    background-image: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--color-rule) calc(var(--line) - 1px) var(--line));
+    background-position: 0 0.25rem; background-attachment: local;
+  }
+
+  /* 빨간 펜 */
+  .red-pen { color: var(--color-red-pen); font-family: var(--font-hand); }
+  /* 정답에 빨간 펜으로 치는 동그라미 (QuestionCard) */
+  .pen-circle {
+    position: absolute; inset: -0.35rem -0.8rem; pointer-events: none;
+    border: 2.5px solid var(--color-red-pen); border-radius: 52% 48% 55% 45% / 60% 50% 50% 40%;
+    transform: rotate(-3deg);
+    animation: pen-circle 0.45s ease-out both;
+  }
+  @keyframes pen-circle {
+    from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+    to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  }
+  /* 형광펜 */
+  .marker { background: linear-gradient(transparent 45%, var(--color-highlight) 45% 88%, transparent 88%); padding: 0 0.25rem; }
+}
+
+/* 페이지 넘김: 현재 장을 복제해 왼쪽으로 넘기고, 그 아래로 새 장이 나온다 (components/PageTurn.tsx) */
+[data-turning] > * { visibility: hidden; }
+.turn-stage { position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden; perspective: 2600px; }
+.turn-leaf { position: absolute; transform-origin: 0 50%; transform-style: preserve-3d; }
+.turn-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.turn-face.back { transform: rotateY(180deg); }
+.turn-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(20, 35, 28, 0.5), rgba(20, 35, 28, 0.1)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
+  .pen-circle { animation: none; }
 }
