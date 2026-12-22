@@ -12,7 +12,7 @@ const TABS = [
 export default function NavBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="노트 탭" className="absolute -top-10 right-4 z-0 flex gap-1.5 sm:right-8">
+    <nav aria-label="노트 탭" className="absolute -top-11 right-3 z-0 flex gap-1.5 sm:-top-10 sm:right-8">
       {TABS.map((tab) => {
         const active = pathname === tab.href;
         return (
@@ -20,7 +20,7 @@ export default function NavBar() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`hand rounded-t-lg px-4 pb-4 text-xl leading-none text-graphite no-underline shadow-[0_-2px_6px_rgba(0,0,0,0.12)] transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:text-2xl ${
+            className={`hand rounded-t-lg px-4 pb-5 text-xl sm:pb-4 leading-none text-graphite no-underline shadow-[0_-2px_6px_rgba(0,0,0,0.12)] transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:text-2xl ${
               active ? "bg-paper pt-3" : `${tab.color} translate-y-1.5 pt-2.5 hover:translate-y-0.5`
             }`}
           >

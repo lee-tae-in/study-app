@@ -17,14 +17,15 @@
   .fine { margin: 1.25rem 0 0; font-size: .925rem; color: var(--color-mat-soft); }
 
   /* ===== 3D 노트 ===== */
-  .stage { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
-  .scene { width: 100%; max-width: 700px; container-type: inline-size; perspective: 2200px; perspective-origin: 50% 20%; padding: 3cqw 0 5cqw; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+  .scene { width: 100%; max-width: 720px; container-type: inline-size; perspective: 2200px; perspective-origin: 50% 20%; padding: 3cqw 0 2cqw; }
   .book {
-    --rx: 26deg; --ry: 0deg;
+    /* --rx/--ry: 마우스 기울기, --sp: 스크롤 위치(-1 화면 아래 ~ 1 화면 위) (components/NotebookDemo.tsx) */
+    --rx: 26deg; --ry: 0deg; --sp: 0;
     --rule: 4cqw; --top: 8cqw; --margin: 5.5cqw;
     position: relative; width: 100cqw; height: 64cqw; transform-style: preserve-3d;
-    transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(-4deg);
-    transition: transform .5s ease-out;
+    transform: translateY(calc(var(--sp) * -3cqw)) rotateX(calc(var(--rx) - var(--sp) * 14deg)) rotateY(var(--ry)) rotateZ(calc(-4deg + var(--sp) * 3deg));
+    transition: transform .35s ease-out;
   }
   .book::before {
     content: ""; position: absolute; inset: 4% -2% -6% -2%; border-radius: 3cqw;
@@ -42,9 +43,9 @@
   }
   .page { position: absolute; top: 0; width: 50%; height: 100%; }
   .page.left { left: 0; border-radius: 1.2cqw 0 0 1.2cqw;
-    box-shadow: -1px 1px 0 #e4e9f0, -2px 2px 0 #cfd7e2, -3px 3px 0 #e4e9f0, -4px 4px 0 #cbd3df, -5px 5px 0 #dfe5ed, -6px 6px 0 #c3ccd9; }
+    box-shadow: -1px 1px 0 var(--color-paper-edge), -2px 2px 0 var(--color-paper-edge-deep), -3px 3px 0 var(--color-paper-edge), -4px 4px 0 var(--color-paper-edge-deep), -5px 5px 0 var(--color-paper-edge), -6px 6px 0 var(--color-paper-edge-deep); }
   .page.right { left: 50%; border-radius: 0 1.2cqw 1.2cqw 0;
-    box-shadow: 1px 1px 0 #e4e9f0, 2px 2px 0 #cfd7e2, 3px 3px 0 #e4e9f0, 4px 4px 0 #cbd3df, 5px 5px 0 #dfe5ed, 6px 6px 0 #c3ccd9; }
+    box-shadow: 1px 1px 0 var(--color-paper-edge), 2px 2px 0 var(--color-paper-edge-deep), 3px 3px 0 var(--color-paper-edge), 4px 4px 0 var(--color-paper-edge-deep), 5px 5px 0 var(--color-paper-edge), 6px 6px 0 var(--color-paper-edge-deep); }
   .page.left::after, .page.right::after { content: ""; position: absolute; top: 0; bottom: 0; width: 18%; pointer-events: none; }
   .page.left::after { right: 0; background: linear-gradient(90deg, transparent, rgba(40,60,90,.12)); }
   .page.right::after { left: 0; background: linear-gradient(270deg, transparent, rgba(40,60,90,.12)); }
@@ -82,7 +83,7 @@
   .pencil svg { width: 100%; height: 100%; display: block; }
   .pencil.writing svg { animation: lp-scribble .16s ease-in-out infinite alternate; }
 
-  .turn { font-size: 1rem; }
+  .turn { font-size: .95rem; padding: .5rem 1.1rem; }
 
   /* ===== 아래 종이 ===== */
   .sheet {
@@ -90,7 +91,7 @@
     position: relative; color: var(--color-graphite); margin: 2rem auto 5rem; max-width: 64rem;
     padding: 0 3rem var(--rule) calc(var(--margin) + 2rem);
     transform: rotate(-.6deg); border-radius: .4rem;
-    box-shadow: 0 2px 0 #dfe5ed, 0 30px 50px -25px rgba(0,0,0,.55);
+    box-shadow: 0 2px 0 var(--color-paper-edge), 0 30px 50px -25px rgba(0,0,0,.55);
   }
   .sheet::before {
     content: ""; position: absolute; left: 1.2rem; top: 0; bottom: 0; width: 1.4rem;
@@ -136,6 +137,13 @@
     .sheet { --margin: 2.6rem; padding: 0 1.25rem var(--rule) calc(var(--margin) + 1rem); transform: none; }
     .sheet::before { left: .5rem; }
   }
+  /* 스크롤하면 아래 종이·포스트잇이 책상 위로 내려앉는다 (지원하는 브라우저만) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sheet { animation: lp-land-sheet linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+      .postit { animation: lp-land-postit linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .book { transition: none; }
     .pencil.writing svg { animation: none; }
@@ -143,3 +151,11 @@
 }
 
 @keyframes lp-scribble { from { transform: translateY(0) rotate(0); } to { transform: translateY(-.35cqw) rotate(-1.5deg); } }
+@keyframes lp-land-sheet {
+  from { opacity: .3; transform: perspective(1600px) translateY(5rem) rotateX(32deg) rotate(-.6deg); }
+  to { opacity: 1; transform: perspective(1600px) translateY(0) rotateX(0) rotate(-.6deg); }
+}
+@keyframes lp-land-postit {
+  from { opacity: 0; transform: perspective(1200px) translateY(4rem) rotateX(40deg) rotate(-6deg); }
+  to { opacity: 1; transform: perspective(1200px) translateY(0) rotateX(0) rotate(1.6deg); }
+}
