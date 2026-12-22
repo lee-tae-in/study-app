@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Question } from "@/lib/schema";
 
 // Gemini API를 실제로 부르지 않도록 SDK의 models.generateContent만 가짜로 바꾼다.
 const { generateContent, listModels, clientOptions } = vi.hoisted(() => ({
@@ -23,10 +22,13 @@ process.env.GEMINI_API_KEY = "test-key";
 const { ApiError } = await import("@google/genai");
 const { generateQuiz, QuizError } = await import("@/lib/ai");
 
-const good = (n: number): Question[] =>
+/** AI가 보내는 문항: 저장용 필드 + 품질용 basis·choiceChecks(정답 표시가 answerIndex와 일치) */
+const good = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
+    basis: "광합성은 엽록체에서 일어난다.",
     question: `문제 ${i + 1}`,
     choices: ["가", "나", "다", "라"],
+    choiceChecks: [0, 1, 2, 3].map((idx) => ({ reason: "근거", isAnswer: idx === 2 })),
     answerIndex: 2,
     explanation: "해설",
   }));
@@ -83,6 +85,42 @@ describe("generateQuiz (Gemini)", () => {
       .mockResolvedValueOnce(reply({ questions: good(3) }));
     await expect(generateQuiz(input)).resolves.toHaveLength(3);
     expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("저장용 문항에는 basis·choiceChecks가 남지 않는다", async () => {
+    generateContent.mockResolvedValueOnce(reply({ questions: good(3) }));
+    const [q] = await generateQuiz(input);
+    expect(Object.keys(q).sort()).toEqual(["answerIndex", "choices", "explanation", "question"]);
+  });
+
+  it("자체 점검에서 오답이 사실 맞는 말로 표시되면(정답 2개) 다시 만든다", async () => {
+    const twoAnswers = good(3);
+    twoAnswers[1].choiceChecks[0].isAnswer = true; // 오답 하나가 사실은 맞는 말
+    generateContent
+      .mockResolvedValueOnce(reply({ questions: twoAnswers }))
+      .mockResolvedValueOnce(reply({ questions: good(3) }));
+    await expect(generateQuiz(input)).resolves.toHaveLength(3);
+    expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("자체 점검의 정답 표시와 answerIndex가 다르면 다시 만든다", async () => {
+    const mismatch = good(3);
+    mismatch[0].answerIndex = 0;
+    generateContent
+      .mockResolvedValueOnce(reply({ questions: mismatch }))
+      .mockResolvedValueOnce(reply({ questions: good(3) }));
+    await expect(generateQuiz(input)).resolves.toHaveLength(3);
+    expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("프롬프트에 '맞는 말을 오답으로 쓰지 않는다' 규칙과 응답 스키마의 점검 필드가 들어간다", async () => {
+    generateContent.mockResolvedValueOnce(reply({ questions: good(3) }));
+    await generateQuiz(input);
+    const { config } = generateContent.mock.calls[0][0];
+    expect(config.systemInstruction).toContain("실제로는 맞는 말인데 노트에 없을 뿐인 문장은 절대 오답으로 쓰지 않는다");
+    expect(config.responseJsonSchema.properties.questions.items.required).toEqual(
+      expect.arrayContaining(["basis", "choiceChecks"]),
+    );
   });
 
   it("재시도도 실패하면 '다시 시도해 주세요' 오류", async () => {
