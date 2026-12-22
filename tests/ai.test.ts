@@ -2,12 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Question } from "@/lib/schema";
 
 // Gemini API를 실제로 부르지 않도록 SDK의 models.generateContent만 가짜로 바꾼다.
-const generateContent = vi.hoisted(() => vi.fn());
+const { generateContent, listModels, clientOptions } = vi.hoisted(() => ({
+  generateContent: vi.fn(),
+  listModels: vi.fn(),
+  clientOptions: [] as unknown[],
+}));
 
 vi.mock("@google/genai", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@google/genai")>();
   class FakeGoogleGenAI {
-    models = { generateContent };
+    models = { generateContent, list: listModels };
+    constructor(options: unknown) {
+      clientOptions.push(options);
+    }
   }
   return { ...mod, GoogleGenAI: FakeGoogleGenAI };
 });
@@ -90,6 +97,39 @@ describe("generateQuiz (Gemini)", () => {
     expect(error).toBeInstanceOf(QuizError);
     expect((error as InstanceType<typeof QuizError>).status).toBe(422);
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("v1beta API를 쓴다 (모델 별칭이 v1에서는 404)", async () => {
+    generateContent.mockResolvedValueOnce(reply({ questions: good(3) }));
+    await generateQuiz(input);
+    expect(clientOptions[0]).toMatchObject({ apiKey: "test-key", apiVersion: "v1beta" });
+  });
+
+  it("기본 모델이 404면 쓸 수 있는 Flash-Lite 모델을 찾아 한 번 바꾼다", async () => {
+    const models = [
+      { name: "models/gemini-2.5-flash", supportedActions: ["generateContent"] },
+      { name: "models/gemini-3.5-flash-lite", supportedActions: ["generateContent"] },
+      { name: "models/gemini-2.5-flash-lite", supportedActions: ["generateContent"] },
+      { name: "models/text-embedding-004", supportedActions: ["embedContent"] },
+    ];
+    listModels.mockResolvedValueOnce({
+      async *[Symbol.asyncIterator]() {
+        yield* models;
+      },
+    });
+    generateContent
+      .mockRejectedValueOnce(new ApiError({ message: "not found", status: 404 }))
+      .mockResolvedValueOnce(reply({ questions: good(3) }))
+      .mockResolvedValueOnce(reply({ questions: good(3) }));
+
+    await expect(generateQuiz(input)).resolves.toHaveLength(3);
+    expect(generateContent.mock.calls[0][0].model).toBe("gemini-flash-lite-latest");
+    expect(generateContent.mock.calls[1][0].model).toBe("gemini-3.5-flash-lite");
+
+    // 다음 요청부터는 바꾼 모델을 바로 쓴다
+    await generateQuiz(input);
+    expect(generateContent.mock.calls[2][0].model).toBe("gemini-3.5-flash-lite");
+    expect(listModels).toHaveBeenCalledTimes(1);
   });
 
   it("무료 사용량 초과(429)는 503, 잘못된 키는 500으로 바꾼다", async () => {

@@ -66,8 +66,28 @@ function getClient(): GoogleGenAI {
     console.error("[quiz] GEMINI_API_KEY가 없어요 (.env.local 또는 Vercel 환경변수 확인)");
     throw new QuizError(CONFIG_ERROR, 500);
   }
-  client = new GoogleGenAI({ apiKey });
+  // 모델 별칭(-latest)과 JSON 스키마 기능은 v1beta에서 제공된다. (기본 v1에서는 404)
+  client = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   return client;
+}
+
+// 기본 모델을 이 키로 못 찾으면(404) 쓸 수 있는 Flash-Lite 모델로 한 번 바꿔 본다.
+let currentModel = MODEL;
+let fallbackTried = false;
+
+async function findFallbackModel(): Promise<string | null> {
+  const names: string[] = [];
+  for await (const m of await getClient().models.list({ config: { pageSize: 100 } })) {
+    if (m.name && m.supportedActions?.includes("generateContent")) names.push(m.name.replace(/^models\//, ""));
+  }
+  const pick =
+    names.find((n) => n === "gemini-flash-lite-latest") ??
+    names.filter((n) => /^gemini-[\d.]+-flash-lite$/.test(n)).sort().at(-1) ??
+    names.find((n) => n === "gemini-flash-latest") ??
+    names.filter((n) => /^gemini-[\d.]+-flash$/.test(n)).sort().at(-1) ??
+    null;
+  console.warn(`[quiz] 사용 가능한 모델: ${names.filter((n) => n.includes("flash")).join(", ") || "(없음)"}`);
+  return pick;
 }
 
 /** 태그를 닫아 버리는 입력을 막는다. */
@@ -92,8 +112,26 @@ function readResponse(response: GenerateContentResponse): unknown {
 }
 
 async function requestQuiz(input: QuizInput): Promise<unknown> {
+  try {
+    return await callModel(currentModel, input);
+  } catch (error) {
+    // GEMINI_MODEL을 직접 정했다면 그대로 오류로 알린다. 기본값일 때만 대신할 모델을 찾는다.
+    if (error instanceof ApiError && error.status === 404 && !process.env.GEMINI_MODEL && !fallbackTried) {
+      fallbackTried = true;
+      const fallback = await findFallbackModel();
+      if (fallback && fallback !== currentModel) {
+        console.warn(`[quiz] 모델 ${currentModel}을 찾을 수 없어 ${fallback}(으)로 바꿔요.`);
+        currentModel = fallback;
+        return callModel(currentModel, input);
+      }
+    }
+    throw error;
+  }
+}
+
+async function callModel(model: string, input: QuizInput): Promise<unknown> {
   const response = await getClient().models.generateContent({
-    model: MODEL,
+    model,
     contents: `<subject>${stripTags(input.subject)}</subject>\n문항 수: ${input.count}\n\n<note>\n${stripTags(input.note)}\n</note>`,
     config: {
       systemInstruction: SYSTEM_PROMPT,
@@ -137,7 +175,7 @@ function toQuizError(error: unknown): QuizError {
       return new QuizError("AI 무료 사용량이 잠시 꽉 찼어요. 잠시 후(또는 내일) 다시 시도해 주세요.", 503);
     }
     if (error.status === 404) {
-      console.error(`[quiz] Gemini 모델을 찾을 수 없어요 (GEMINI_MODEL=${MODEL} 확인):`, error.message);
+      console.error(`[quiz] Gemini 모델을 찾을 수 없어요 (GEMINI_MODEL=${currentModel} 확인):`, error.message);
       return new QuizError(CONFIG_ERROR, 500);
     }
     console.error(`[quiz] Gemini API 오류 ${error.status}:`, error.message);
