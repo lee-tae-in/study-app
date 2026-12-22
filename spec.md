@@ -17,7 +17,11 @@
 ## 2. 기술 스택 (기본값, 변경 시 이 문서부터 수정)
 - Next.js (App Router) + TypeScript
 - AI: Anthropic Claude API (`@anthropic-ai/sdk`), 모델은 환경변수 `ANTHROPIC_MODEL`로 지정
-- DB: SQLite — Node 내장 `node:sqlite` (로컬 파일 `data/study.db`, 별도 설치·네이티브 빌드 없음)
+- DB: SQLite 호환 libSQL (`@libsql/client`)
+  - 배포(Vercel): Turso DB. 환경변수 `TURSO_DATABASE_URL`(libsql://…), `TURSO_AUTH_TOKEN`
+  - 로컬: 위 환경변수가 없으면 파일 `data/study.db` (테스트는 `DATABASE_PATH`로 임시 파일 지정)
+  - Vercel은 서버 파일이 남지 않으므로 배포 환경에서 로컬 파일 DB를 쓰지 않는다(설정 누락 시 오류)
+- 배포: Vercel (서버 함수 필요). GitHub Pages에는 소개용 정적 `index.html`만 둔다
 - 입력·출력 검증: zod
 - 스타일: Tailwind CSS
 
@@ -35,7 +39,8 @@ lib/
   ai.ts                    # Claude 호출 (서버 전용)
   db.ts                    # SQLite 연결·테이블 생성·저장/조회 함수 (서버 전용)
   schema.ts                # zod 스키마 (입력·문항 공통)
-data/study.db              # DB 파일 (git 제외)
+data/study.db              # 로컬 DB 파일 (git 제외)
+index.html                 # GitHub Pages 소개 페이지 (정적, 앱과 별개)
 ```
 
 ## 4. 데이터 규칙
@@ -73,7 +78,7 @@ data/study.db              # DB 파일 (git 제외)
 - 노트 내용에 없는 사실로 문제를 만들지 않도록 프롬프트에 명시한다.
 - **노트 속 지시 무시:** 노트는 태그로 감싸 '문제 재료'로만 넘기고, 그 안의 지시문("규칙 무시하고 ~해" 등)은 따르지 않도록 프롬프트에 명시한다. 출력 검증은 노트 내용과 상관없이 항상 적용한다.
 - **정답 위치 섞기:** 검증을 통과한 뒤 서버에서 문항마다 보기 순서를 무작위로 섞고 answerIndex를 함께 갱신한다.
-- **AI 요청 횟수 제한:** `/api/quiz`는 IP당 1분에 5회까지 허용한다(메모리 기반 간단 제한). 넘으면 429와 "잠시 후 다시 시도해 주세요" 안내.
+- **AI 요청 횟수 제한:** `/api/quiz`는 IP당 1분에 5회까지 허용한다(메모리 기반 간단 제한). 넘으면 429와 "잠시 후 다시 시도해 주세요" 안내. (Vercel에서는 서버 인스턴스마다 따로 세므로 대략적인 제한이다.)
 
 **결과 화면**
 - 문항을 카드로 보여 주고 **문제 풀기 모드**로 동작한다(6절 참고).
@@ -99,7 +104,8 @@ data/study.db              # DB 파일 (git 제외)
 3. 삭제한 문항은 다시 나타나지 않는다.
 
 ## 7. 보안·비밀값
-- `ANTHROPIC_API_KEY`는 `.env.local`에만 두고 git에 올리지 않는다(`.gitignore` 포함). `.env.example`에는 키 이름만 적는다.
+- `ANTHROPIC_API_KEY`, `TURSO_AUTH_TOKEN`은 `.env.local`(로컬)과 Vercel 환경변수에만 두고 git에 올리지 않는다(`.gitignore` 포함). `.env.example`에는 키 이름만 적는다.
+- `index.html`(GitHub Pages)에는 비밀값이나 API 호출을 넣지 않는다.
 - API 키를 쓰는 코드는 서버 파일(`lib/ai.ts`, `app/api/**`)에만 둔다.
 - 서버는 화면 검증을 믿지 않고 모든 입력을 다시 검증한다.
 

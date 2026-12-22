@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const order = sortOrderSchema.safeParse(params.get("order") ?? undefined);
   if (!order.success) return fail("정렬 방식이 올바르지 않아요.", 400);
 
-  return ok(listQuestions(subject, order.data));
+  return ok(await listQuestions(subject, order.data));
 }
 
 /** POST /api/questions — 문항 묶음 저장 */
@@ -22,6 +22,6 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "저장할 내용을 확인해 주세요.", 400);
   }
-  const saved = saveQuestions(parsed.data.subject, parsed.data.questions);
+  const saved = await saveQuestions(parsed.data.subject, parsed.data.questions);
   return ok(saved, 201);
 }

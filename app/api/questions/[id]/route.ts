@@ -13,7 +13,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "수정할 내용을 확인해 주세요.", 400);
   }
-  const updated = updateQuestion(id, parsed.data);
+  const updated = await updateQuestion(id, parsed.data);
   if (!updated) return fail("문항을 찾을 수 없어요.", 404);
   return ok(updated);
 }
@@ -21,6 +21,6 @@ export async function PATCH(request: Request, { params }: Context) {
 /** DELETE /api/questions/:id — 문항 삭제 */
 export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
-  if (!deleteQuestion(id)) return fail("문항을 찾을 수 없어요.", 404);
+  if (!(await deleteQuestion(id))) return fail("문항을 찾을 수 없어요.", 404);
   return ok({ id });
 }
